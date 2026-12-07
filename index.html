@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>V19 公證驗證頁</title>
+<title>V19 策略存證與驗證平台</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
 <style>
 /* VOICE: 公開對帳單，冷靜、可查，不推銷
@@ -20,7 +20,9 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(22px,4vw,44px) max(5vw,16px);max-width:1240px;margin:0 auto}
-h1{font-size:clamp(28px,4vw,42px);line-height:1.12;margin:0 0 10px;text-wrap:balance}
+h1{font-size:clamp(32px,5.2vw,48px);line-height:1.12;margin:0 0 12px;text-wrap:balance}
+.eyebrow{font-size:14px;font-weight:500;color:var(--green-ink);margin:0 0 8px}
+.hero-lead{font-size:clamp(16px,2vw,18px);line-height:1.7;color:var(--soft);max-width:60ch;margin:0}
 h2{font-size:clamp(21px,2.4vw,26px);margin:0 0 8px}
 .lead{color:var(--soft);max-width:70ch;margin:0}
 .num,.hash{font-family:"Space Grotesk","Noto Sans TC",sans-serif}
@@ -42,8 +44,9 @@ h2{font-size:clamp(21px,2.4vw,26px);margin:0 0 8px}
 @media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 <section class="band">
-  <h1>V19 策略公證驗證頁：不用相信我們，自己算</h1>
-  <p class="lead">所有檢查都在你的手機或電腦上當場計算，不經過我們的伺服器。賠錢的紀錄也一起放上來。</p>
+  <p class="eyebrow">SignalProof・V19 策略存證與驗證平台</p>
+  <h1>交易紀錄，公開且可驗證。</h1>
+  <p class="hero-lead">不只公開獲利，也公開虧損。透過密碼學與比特幣區塊鏈，讓任何人都能檢查紀錄是否遭到修改。</p>
   <div class="stats">
     <div class="stat"><b class="num" id="st-chain">8</b><span>帳本紀錄（雜湊鏈）</span></div>
     <div class="stat"><b class="num">6</b><span>比特幣時間章</span></div>
@@ -53,7 +56,7 @@ h2{font-size:clamp(21px,2.4vw,26px);margin:0 0 8px}
 </section>
 
 <style>
-.chainwrap{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.chainwrap{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column}
 .chain{display:flex;gap:0;overflow-x:auto;padding:6px 2px 10px;scroll-snap-type:x proximity}
 .blk{flex:none;width:118px;scroll-snap-align:start;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);transition:background .35s,border-color .35s}
 .blk .k{font-size:13px;color:var(--soft)}
@@ -65,13 +68,20 @@ h2{font-size:clamp(21px,2.4vw,26px);margin:0 0 8px}
 .link.ok{background:var(--green)}.link.bad{background:var(--red)}
 .genesis{border-style:dashed}
 .btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.hint{font-size:14px;color:var(--soft);margin:10px 0 0}
+@media(max-width:600px){.btns{order:-2;margin:0 0 4px}.hint{order:-1;margin:0 0 14px}.btns .btn{flex:1 1 100%;min-height:52px;font-size:17px}}
 .btn{font:inherit;font-weight:500;min-height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--green);background:var(--green);color:#fff;cursor:pointer}
 .btn.alt{background:transparent;color:var(--red);border-color:var(--red)}
 .btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
 .btn:focus-visible{outline:3px solid var(--green);outline-offset:2px}
-.verdict{margin-top:14px;padding:12px 14px;border-radius:12px;font-weight:500;display:none}
-.verdict.ok{display:block;background:var(--ok);color:var(--green-ink)}
-.verdict.bad{display:block;background:var(--bad);color:var(--red)}
+.verdict{margin-top:14px;padding:14px 16px;border-radius:14px;border:2px solid transparent;display:none;gap:12px;align-items:flex-start}
+.verdict.ok{display:flex;background:var(--ok);color:var(--green-ink);border-color:var(--green)}
+.verdict.bad{display:flex;background:var(--bad);color:var(--red);border-color:var(--red)}
+.verdict .ic{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:700 18px/1 "Space Grotesk",sans-serif;color:#fff}
+.verdict.ok .ic{background:var(--green)}.verdict.bad .ic{background:var(--red)}
+.verdict b{display:block;font-size:17px;line-height:1.4}
+.verdict .d{font-size:14px;color:var(--ink);margin-top:4px}
+.disclaim{font-size:13px;color:var(--soft);margin:10px 0 0}
 </style>
 <section class="band">
   <h2>帳本雜湊鏈</h2>
@@ -79,11 +89,13 @@ h2{font-size:clamp(21px,2.4vw,26px);margin:0 0 8px}
   <div class="chainwrap" style="margin-top:14px">
     <div class="chain" id="chain"></div>
     <div class="btns">
-      <button class="btn" id="run">開始驗證</button>
-      <button class="btn alt" id="tamper">模擬竄改第 4 筆</button>
-      <button class="btn ghost" id="reset" hidden>還原原始帳本</button>
+      <button class="btn" id="run">一鍵驗證帳本</button>
+      <button class="btn alt" id="tamper">試著竄改紀錄</button>
+      <button class="btn ghost" id="reset" hidden>恢復原始紀錄</button>
     </div>
+    <p class="hint">直接在你的瀏覽器重新計算 SHA-256，無須信任我們的伺服器。</p>
     <div class="verdict" id="verdict" role="status"></div>
+    <p class="disclaim">驗證紀錄完整性，不代表保證交易真實或策略獲利。</p>
   </div>
 </section>
 
@@ -119,7 +131,7 @@ td.n{text-align:right;white-space:nowrap}
   <p class="lead">V19 的規則在 2026/10/11 凍結，之後每一筆模擬交易都照實記錄，扣手續費與滑價。兩筆都打到停損。</p>
   <div style="margin-top:14px">
     <table class="stack">
-      <thead><tr><th>進場（台灣時間）</th><th>出場（台灣時間）</th><th>方向</th><th>進場價</th><th>出場價</th><th>結果</th><th>和公證的關係</th></tr></thead>
+      <thead><tr><th>進場（台灣時間）</th><th>出場（台灣時間）</th><th>方向</th><th>進場價</th><th>出場價</th><th>結果</th><th>和存證的關係</th></tr></thead>
       <tbody id="trades"></tbody>
     </table>
   </div>
@@ -171,7 +183,7 @@ const PROOFS = [
   ["7135ecd6d0864c4b00df668553b65e84efae14b9546b721431a46678f7c6bf73", 7]
 ];
 const OTS = {"1d5439e5e0583fe2d51e57c640231b8f474514ae7857b9fa7f2b88bf3c03267e": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIHVQ55eBYP+LVHlfGQCMbj0dFFK54V7n6fyuIvzwDJn7wCOVQGseMb5oKCPEgcx+6rHCRZBnew4go9XbdyPX/q6DXdjrtYeOdQqgE/p8I8CAfyTdOttJ5fxV6uteHXMvDk1ICN6m03EwTS6yMJqkltwjwEJicn8pRRQwxaqTydp7LMdII8SAegcTrqL+zMcZ8xrax3Gjh8zB5JxjU/zJxjJ2ACjsNwwjwILcY58WpuEqdLhjXKcfK33yXNuIqO9a4bR6ye3AEaRttCPEgGoPclyPztg8H95OlX62jxeLmjqsmtfHrnjMWk7tHz6cI8QRrDVj28AhCEDSCXTj5IQCD3+MNLvkMji4taHR0cHM6Ly9hbGljZS5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn", "f2c027ba073e04ae61231733baa597171c7cbc96e84c2f98ab9bb9381f7e9de3": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI8sAnugc+BK5hIxczuqWXFxx8vJboTC+Yq5u5OB9+nePwCIo816xx6SmHCPAg2W1/xv461QP2xrxUcthhkJEA+8U97HwqAUK3flO/Pg8I8SDJNIKN6XLa1Rjmnf6MKb+zPJDcCcceeQNDVyQL//izbQjwEGuybzhXxxB5CNF3Bduw6H8I8SC/3RK8WhXYuRNBWxAwGxa5THxX2M28Z+jaF0Jvu/JVUQjxINhncNCvIgpBA9tXN0AGKMgAoxRLLqfTW7sR8caRi0SxCPAgTrUwNHtSMIyR0aK8m0kGauDktJZOsFUZYdhwA+MYh4II8QRrEE/x8AjYshS92AkiLgCD3+MNLvkMji4taHR0cHM6Ly9hbGljZS5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn", "0c541a15923fe0f2418b4ec30eca1164b54e45c7173107b80f421c9113f1ca4a": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIDFQaFZI/4PJBi07DDsoRZLVORccXMQe4D0IckRPxykrwCE11WQ4Rbyz5CPAgyTomD375oWB0dDGFtEuaDn/WE4cdYkYzEU5M7lTfVMgI8SCHAVbwRrn0EzseOAb/7sK8zDP9doaxFF3SbL5pi82PrwjwEGXzIZH43lE3Z7dFAHAKTdAI8SC/oiYepJAEmque8+teJ17WpzEtKrTyDv3Gc8h3Zw1ZbwjxIL8XWooWBF+7i95EOfL32T8Or5DdlIhllecg/7wtIKC4CPAg6xOlUiSSqsmOF89OjTmhQ63F3RLTbZ7SZwGECClImKAI8QRrDvBX8AjV9fiCW3qkQgCD3+MNLvkMji4taHR0cHM6Ly9hbGljZS5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn", "ac4f44baea4987c487e0aaa86c534563b1dda1aa19ce266c8be42c5c158c0604": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIrE9EuupJh8SH4KqobFNFY7HdoaoZziZsi+QsXBWMBgTwCJEYaUANCocACPEgrNiDIpRR4VKF5XCi0lHM1Xmle+UnkGDS6fQDud11jYcI8BBPndZzuqEwc2hxUz0ukOaFCPAgOiMVGXWOp11sANlu2AfMZIM9WmSNOk0jL/EJy2+hF18I8CD8wd6LSVkpoXpUbILqlVkr+RPuWCwjwGoLwLy6TjPVwQjxIADsLGLU7sERT05iab71ggGnr/RAnxWghggUGm2gXn4pCPEEaw2e3vAI/T1HMOamiN4Ag9/jDS75DI4uLWh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZw==", "7135ecd6d0864c4b00df668553b65e84efae14b9546b721431a46678f7c6bf73": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIcTXs1tCGTEsA32aFU7ZehO+uFLlUa3IUMaRmePfGv3PwCLPg1idKDtEDCPAQa3DvK8yD6qVm5zt1AhaZKQjwIMmRUoqCKh06ZsGN1CmU5qaWjuRgOCZWQxUG2Qo2urBsCPAgrcLeQtFp935JIPxgC36cOxWG5x4b4j6yGkngILenYc8I8QRrEuTV8Ah+iFr103bAfgCD3+MNLvkMji4taHR0cHM6Ly9hbGljZS5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn", "5b474fe199698910ad041dfd3196541686121211185d682f368b336f390c71d8": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIW0dP4ZlpiRCtBB39MZZUFoYSEhEYXWgvNoszbzkMcdjwCBYp4m1DcRkQCPEg2Y8mHbteiGI0WKzZKIdrbIFN32TQjOOA6t3kHRmrs0UI8CD3gd8+KIpwljgyk9yTwqEfNYw/j40QSHrJtMayGgnvlQjwECjtasymKr2QYzjSMQGonsQI8CD05iDwmBcrIKU6lUWOBn2deZKrTdwpq5Kl0K43lhdi4AjxIEkZRGz8+j/HNreohXY7llWTbPf1YcYFKf9FD8c2CGcwCPEEaxGhf/AIuDImunCPG9QAg9/jDS75DI4uLWh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZw=="};
-const TYPE_ZH = {START:"啟動", DAILY_ANCHOR:"每日蓋章", BLOCKED:"擋下", SIGNAL:"公證", REVEAL:"揭露"};
+const TYPE_ZH = {START:"啟動", DAILY_ANCHOR:"每日蓋章", BLOCKED:"擋下", SIGNAL:"存證", REVEAL:"揭露"};
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const tw = (iso) => new Date(iso).toLocaleString('zh-TW', {timeZone:'Asia/Taipei', hour12:false, month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
@@ -208,10 +220,26 @@ function mark(id, ok, text) {
   el.querySelector('.r').textContent = (ok ? '通過：' : '不通過：') + text;
 }
 
+function showVerdict(icon, title, detail) {
+  const v = document.getElementById('verdict');
+  const ic = document.createElement('span'); ic.className = 'ic'; ic.setAttribute('aria-hidden', 'true'); ic.textContent = icon;
+  const box = document.createElement('div');
+  const b = document.createElement('b'); b.textContent = title;
+  const d = document.createElement('div'); d.className = 'd'; d.textContent = detail;
+  box.append(b, d); v.replaceChildren(ic, box);
+  if (matchMedia('(max-width:600px)').matches) v.scrollIntoView({block: 'nearest', behavior: reduced ? 'auto' : 'smooth'});
+}
+function appendVerdictDetail(text) {
+  const box = document.querySelector('#verdict > div');
+  if (!box) return;
+  const d = document.createElement('div'); d.className = 'd'; d.textContent = text; box.append(d);
+}
+
 async function verify() {
   drawChain();
   const verdict = document.getElementById('verdict');
   verdict.className = 'verdict';
+  verdict.replaceChildren();
   let brokenAt = -1;
 
   for (let i = 0; i < book.length; i++) {
@@ -245,20 +273,20 @@ async function verify() {
 
   if (brokenAt < 0) {
     verdict.className = 'verdict ok';
-    verdict.textContent = '整條帳本完整，沒有被刪除、插入或修改。';
+    showVerdict('✓', '驗證成功：所有帳本紀錄通過完整性檢查。', book.length + ' 筆紀錄全部相符，沒有被刪除、插入或修改。');
   } else {
     verdict.className = 'verdict bad';
-    verdict.textContent = '第 ' + brokenAt + ' 筆被改過：重算出的指紋和原本不一樣，從這裡開始整條鏈斷掉。';
+    showVerdict('✕', '偵測到竄改：僅修改一個字元，驗證即失敗。', '第 ' + brokenAt + ' 筆重算出的指紋和原本不一樣，從這裡開始整條鏈斷掉。');
   }
 }
 
-function tamper() {
+async function tamper() {
   book = structuredClone(LEDGER);
   const target = book[4];
   target.event.reasons = ['價格已經 0.5 小時沒更新，這次先不給建議。'];
   document.getElementById('reset').hidden = false;
-  verify();
-  document.getElementById('verdict').textContent += '（示範：把第 4 筆的「8.5 小時」偷改成「0.5 小時」，想掩蓋排程延遲。）';
+  await verify();
+  appendVerdictDetail('示範：把第 4 筆的「8.5 小時」偷改成「0.5 小時」，想掩蓋排程延遲。改的是瀏覽器裡的複本，原始帳本沒有動。');
 }
 
 function reset() {

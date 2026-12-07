@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>V19 公證驗證頁</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE: 公開對帳單，冷靜、可查，不推銷
+   IDEA: 一條實體封條鏈：每一節封條壓著上一節的編號
+   PICTURE: 8 節帳本區塊橫向串成鏈，驗證時逐節亮綠，竄改時從斷點變紅
+   COLOUR and TYPE: 白底深墨，綠＝通過，琥珀紅＝斷裂；Noto Sans TC＋Space Grotesk 數字
+   LAYOUT: 標題＋摘要 → 鏈條與兩顆按鈕 → 四項檢查 → 前向紀錄 → 證明檔 → 這頁還證明不了的事 */
+:root{color-scheme:light dark;
+  --bg:light-dark(#f6f7f5,#0f1412);--panel:light-dark(#fff,#18201c);--ink:light-dark(#14201a,#e8efe9);
+  --soft:light-dark(#53605a,#a9b8b0);--line:light-dark(#dfe5e1,#2b3631);
+  --green:#06c755;--green-ink:light-dark(#05823a,#4fe08c);--ok:light-dark(#e8f8ee,#12301f);
+  --red:light-dark(#c2410c,#f08a5d);--bad:light-dark(#fff0e8,#3a1f14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,4vw,44px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,42px);line-height:1.12;margin:0 0 10px;text-wrap:balance}
+h2{font-size:clamp(21px,2.4vw,26px);margin:0 0 8px}
+.lead{color:var(--soft);max-width:70ch;margin:0}
+.num,.hash{font-family:"Space Grotesk","Noto Sans TC",sans-serif}
+.hash{font-size:13px;word-break:break-all}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--soft)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:20px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.stat b{display:block;font:700 clamp(24px,3vw,32px)/1.1 "Space Grotesk",sans-serif}
+.stat b.neg{color:var(--red)}
+.stat span{color:var(--soft);font-size:14px}
+@media(max-width:760px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="band">
+  <h1>V19 策略公證驗證頁：不用相信我們，自己算</h1>
+  <p class="lead">這一頁所有檢查都在你的瀏覽器裡重算 SHA-256，不經過任何伺服器。我們把賠錢的紀錄也一起放上來。</p>
+  <div class="stats">
+    <div class="stat"><b class="num" id="st-chain">8</b><span>帳本紀錄（雜湊鏈）</span></div>
+    <div class="stat"><b class="num">6</b><span>比特幣時間戳證明</span></div>
+    <div class="stat"><b class="num">2</b><span>規則凍結後的前向交易</span></div>
+    <div class="stat"><b class="num neg">−1.97R</b><span>前向累計（模擬，已扣費）</span></div>
+  </div>
+</section>
+
+<style>
+.chainwrap{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px}
+.chain{display:flex;gap:0;overflow-x:auto;padding:6px 2px 10px;scroll-snap-type:x proximity}
+.blk{flex:none;width:118px;scroll-snap-align:start;border:2px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);transition:background .35s,border-color .35s}
+.blk .k{font-size:13px;color:var(--soft)}
+.blk .t{font-weight:700;font-size:15px;margin:2px 0}
+.blk .h{font:500 12px/1.3 "Space Grotesk",monospace;color:var(--soft)}
+.blk.ok{border-color:var(--green);background:var(--ok)}
+.blk.bad{border-color:var(--red);background:var(--bad)}
+.link{flex:none;align-self:center;width:22px;height:4px;background:var(--line);transition:background .35s}
+.link.ok{background:var(--green)}.link.bad{background:var(--red)}
+.genesis{border-style:dashed}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{font:inherit;font-weight:500;min-height:44px;padding:0 20px;border-radius:12px;border:1px solid var(--green);background:var(--green);color:#fff;cursor:pointer}
+.btn.alt{background:transparent;color:var(--red);border-color:var(--red)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:focus-visible{outline:3px solid var(--green);outline-offset:2px}
+.verdict{margin-top:14px;padding:12px 14px;border-radius:12px;font-weight:500;display:none}
+.verdict.ok{display:block;background:var(--ok);color:var(--green-ink)}
+.verdict.bad{display:block;background:var(--bad);color:var(--red)}
+</style>
+<section class="band">
+  <h2>帳本雜湊鏈</h2>
+  <p class="lead">每一節都壓著上一節的雜湊，第一節接在 V19 凍結規則的雜湊上。改掉任何一個字，從那一節開始整條鏈都對不上。</p>
+  <div class="chainwrap" style="margin-top:14px">
+    <div class="chain" id="chain"></div>
+    <div class="btns">
+      <button class="btn" id="run">開始驗證</button>
+      <button class="btn alt" id="tamper">模擬竄改第 4 筆</button>
+      <button class="btn ghost" id="reset" hidden>還原原始帳本</button>
+    </div>
+    <div class="verdict" id="verdict" role="status"></div>
+  </div>
+</section>
+
+<style>
+.checks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:14px}
+.chk{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px}
+.chk .t{font-weight:700}.chk .s{font-size:14px;color:var(--soft);margin-top:4px}.chk .r{margin-top:8px;font-weight:500;font-size:15px}
+.chk.ok{border-color:var(--green);background:var(--ok)}.chk.bad{border-color:var(--red);background:var(--bad)}
+@media(max-width:860px){.checks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.checks{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band">
+  <h2>四項檢查</h2>
+  <div class="checks">
+    <div class="chk" id="c1"><div class="t">① 鏈沒有斷</div><div class="s">逐筆重算雜湊，序號連續、前後相接。</div><div class="r"></div></div>
+    <div class="chk" id="c2"><div class="t">② 起點是凍結規則</div><div class="s">第一筆接在 V19 規則凍結時的雜湊上。</div><div class="r"></div></div>
+    <div class="chk" id="c3"><div class="t">③ 每日錨定對得上</div><div class="s">每次錨定的雜湊，都等於當時鏈尾那一筆。</div><div class="r"></div></div>
+    <div class="chk" id="c4"><div class="t">④ 比特幣時間戳</div><div class="s">錨定雜湊已送出，證明檔可下載自行驗證。</div><div class="r"></div></div>
+  </div>
+</section>
+
+<style>
+table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+th{font-size:14px;color:var(--soft);font-weight:500}
+td.n{text-align:right;white-space:nowrap}
+.neg{color:var(--red);font-weight:700}
+.tag{display:inline-block;font-size:13px;padding:2px 10px;border-radius:10px;border:1px solid var(--line);color:var(--soft)}
+.note{font-size:14px;color:var(--soft);margin-top:10px;max-width:75ch}
+</style>
+<section class="band">
+  <h2>規則凍結後的前向紀錄</h2>
+  <p class="lead">V19 的規則在 2026/10/11 凍結，之後每一筆模擬交易都照實記錄，扣手續費與滑價。兩筆都打到停損。</p>
+  <div style="margin-top:14px">
+    <table class="stack">
+      <thead><tr><th>進場（台灣時間）</th><th>出場（台灣時間）</th><th>方向</th><th>進場價</th><th>出場價</th><th>結果</th><th>和公證的關係</th></tr></thead>
+      <tbody id="trades"></tbody>
+    </table>
+  </div>
+  <p class="note">交易已平倉，所以價格可以公開；平台推播在持倉期間只發狀態與風險，不發方向與價格。</p>
+</section>
+
+<style>
+.proofs{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-top:14px}
+.pf{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.pf .d{font-size:14px;color:var(--soft)}
+.pf a,.pf button{font:inherit;font-size:14px;color:var(--green-ink);background:none;border:0;padding:0;text-align:left;cursor:pointer;text-decoration:underline;min-height:28px}
+</style>
+<section class="band">
+  <h2>時間戳證明檔</h2>
+  <p class="lead">每天把鏈尾雜湊送到 OpenTimestamps，最後錨定在比特幣區塊。下載 .ots 檔，拖到 <a href="https://opentimestamps.org" style="color:var(--green-ink)">opentimestamps.org</a> 就能確認時間。</p>
+  <div class="proofs" id="proofs"></div>
+</section>
+
+<style>
+.limits{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:6px 20px;margin-top:14px}
+.limits li{margin:10px 0}
+</style>
+<section class="band">
+  <h2>這一頁還證明不了的事</h2>
+  <ul class="limits">
+    <li><b>前向交易是模擬的。</b>用真實行情計算並扣手續費、滑價，但不是真錢成交。</li>
+    <li><b>第 1 筆早於公開時間戳。</b>規則 10/11 凍結的雜湊記在本機，比特幣時間戳是 11/29 帳本啟動後才開始；所以第 1 筆只能證明「規則凍結後」，不能證明「公開錨定後」。</li>
+    <li><b>第 2 筆沒有被推播。</b>12/2 排程延遲 8.5 小時，SignalProof 判定資料過舊而擋下（帳本第 4 筆），交易本身仍照實列在上表。</li>
+    <li><b>規則全文尚未公開。</b>目前公開的是規則雜湊；揭露全文後，任何人都能用公開 K 線重算整段紀錄。</li>
+    <li><b>樣本只有 2 筆。</b>這證明的是機制，不是策略好壞。</li>
+  </ul>
+  <p class="note">本頁僅供教育與研究，不構成投資建議。SignalProof 不代客操作、不自動下單。資料更新至 2026/12/05。</p>
+</section>
+
+<script>
+{
+const LEDGER = [{"seq": 0, "recorded_at": "2026-11-29T15:06:53+00:00", "event": {"type": "START", "strategy": "V19", "strategy_config_hash": "a18e2e108896e44b6ac5264d37261f10d5ac715cdc79d7108be591c41b4f2eab", "account": {"capital": "1000", "risk_per_trade_pct": "1", "daily_loss_limit_pct": "3"}}, "prev_hash": "a18e2e108896e44b6ac5264d37261f10d5ac715cdc79d7108be591c41b4f2eab", "hash": "1d5439e5e0583fe2d51e57c640231b8f474514ae7857b9fa7f2b88bf3c03267e"}, {"seq": 1, "recorded_at": "2026-11-30T11:07:34+00:00", "event": {"type": "DAILY_ANCHOR", "tip_hash": "1d5439e5e0583fe2d51e57c640231b8f474514ae7857b9fa7f2b88bf3c03267e", "calendar": "https://a.pool.opentimestamps.org"}, "prev_hash": "1d5439e5e0583fe2d51e57c640231b8f474514ae7857b9fa7f2b88bf3c03267e", "hash": "ac4f44baea4987c487e0aaa86c534563b1dda1aa19ce266c8be42c5c158c0604"}, {"seq": 2, "recorded_at": "2026-11-30T16:05:47+00:00", "event": {"type": "DAILY_ANCHOR", "tip_hash": "ac4f44baea4987c487e0aaa86c534563b1dda1aa19ce266c8be42c5c158c0604", "calendar": "https://a.pool.opentimestamps.org"}, "prev_hash": "ac4f44baea4987c487e0aaa86c534563b1dda1aa19ce266c8be42c5c158c0604", "hash": "0c541a15923fe0f2418b4ec30eca1164b54e45c7173107b80f421c9113f1ca4a"}, {"seq": 3, "recorded_at": "2026-12-01T16:05:42+00:00", "event": {"type": "DAILY_ANCHOR", "tip_hash": "0c541a15923fe0f2418b4ec30eca1164b54e45c7173107b80f421c9113f1ca4a", "calendar": "https://a.pool.opentimestamps.org"}, "prev_hash": "0c541a15923fe0f2418b4ec30eca1164b54e45c7173107b80f421c9113f1ca4a", "hash": "be61df51696baf12e1bb35927dd328986816601602b8a8233432d1a56aaa2402"}, {"seq": 4, "recorded_at": "2026-12-02T14:30:17+00:00", "event": {"type": "BLOCKED", "signal_id": "15ea35db", "reasons": ["價格已經 8.5 小時沒更新，這次先不給建議。"]}, "prev_hash": "be61df51696baf12e1bb35927dd328986816601602b8a8233432d1a56aaa2402", "hash": "f2c027ba073e04ae61231733baa597171c7cbc96e84c2f98ab9bb9381f7e9de3"}, {"seq": 5, "recorded_at": "2026-12-02T17:05:53+00:00", "event": {"type": "DAILY_ANCHOR", "tip_hash": "f2c027ba073e04ae61231733baa597171c7cbc96e84c2f98ab9bb9381f7e9de3", "calendar": "https://a.pool.opentimestamps.org"}, "prev_hash": "f2c027ba073e04ae61231733baa597171c7cbc96e84c2f98ab9bb9381f7e9de3", "hash": "5b474fe199698910ad041dfd3196541686121211185d682f368b336f390c71d8"}, {"seq": 6, "recorded_at": "2026-12-03T17:06:02+00:00", "event": {"type": "DAILY_ANCHOR", "tip_hash": "5b474fe199698910ad041dfd3196541686121211185d682f368b336f390c71d8", "calendar": "https://a.pool.opentimestamps.org"}, "prev_hash": "5b474fe199698910ad041dfd3196541686121211185d682f368b336f390c71d8", "hash": "7135ecd6d0864c4b00df668553b65e84efae14b9546b721431a46678f7c6bf73"}, {"seq": 7, "recorded_at": "2026-12-04T16:05:39+00:00", "event": {"type": "DAILY_ANCHOR", "tip_hash": "7135ecd6d0864c4b00df668553b65e84efae14b9546b721431a46678f7c6bf73", "calendar": "https://a.pool.opentimestamps.org"}, "prev_hash": "7135ecd6d0864c4b00df668553b65e84efae14b9546b721431a46678f7c6bf73", "hash": "8566c7dc6464942d32235145c77355b879e426d5100ad26fc71ff4d942f49f97"}];
+const FREEZE_HASH = "a18e2e108896e44b6ac5264d37261f10d5ac715cdc79d7108be591c41b4f2eab";
+const TRADES = [
+  {inT:"10/29 02:00", outT:"10/29 08:00", side:"做多", inP:"80,844.41", outP:"80,039.99", r:-0.91, rel:"規則凍結後；公開時間戳啟動前"},
+  {inT:"12/02 16:00", outT:"12/03 12:00", side:"做多", inP:"60,172.14", outP:"58,716.04", r:-1.06, rel:"公開時間戳啟動後；排程延遲，被判定資料過舊而未推播"}
+];
+const PROOFS = [
+  ["1d5439e5e0583fe2d51e57c640231b8f474514ae7857b9fa7f2b88bf3c03267e", 1],
+  ["ac4f44baea4987c487e0aaa86c534563b1dda1aa19ce266c8be42c5c158c0604", 2],
+  ["0c541a15923fe0f2418b4ec30eca1164b54e45c7173107b80f421c9113f1ca4a", 3],
+  ["f2c027ba073e04ae61231733baa597171c7cbc96e84c2f98ab9bb9381f7e9de3", 5],
+  ["5b474fe199698910ad041dfd3196541686121211185d682f368b336f390c71d8", 6],
+  ["7135ecd6d0864c4b00df668553b65e84efae14b9546b721431a46678f7c6bf73", 7]
+];
+const OTS = {"1d5439e5e0583fe2d51e57c640231b8f474514ae7857b9fa7f2b88bf3c03267e": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIHVQ55eBYP+LVHlfGQCMbj0dFFK54V7n6fyuIvzwDJn7wCOVQGseMb5oKCPEgcx+6rHCRZBnew4go9XbdyPX/q6DXdjrtYeOdQqgE/p8I8CAfyTdOttJ5fxV6uteHXMvDk1ICN6m03EwTS6yMJqkltwjwEJicn8pRRQwxaqTydp7LMdII8SAegcTrqL+zMcZ8xrax3Gjh8zB5JxjU/zJxjJ2ACjsNwwjwILcY58WpuEqdLhjXKcfK33yXNuIqO9a4bR6ye3AEaRttCPEgGoPclyPztg8H95OlX62jxeLmjqsmtfHrnjMWk7tHz6cI8QRrDVj28AhCEDSCXTj5IQCD3+MNLvkMji4taHR0cHM6Ly9hbGljZS5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn", "f2c027ba073e04ae61231733baa597171c7cbc96e84c2f98ab9bb9381f7e9de3": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEI8sAnugc+BK5hIxczuqWXFxx8vJboTC+Yq5u5OB9+nePwCIo816xx6SmHCPAg2W1/xv461QP2xrxUcthhkJEA+8U97HwqAUK3flO/Pg8I8SDJNIKN6XLa1Rjmnf6MKb+zPJDcCcceeQNDVyQL//izbQjwEGuybzhXxxB5CNF3Bduw6H8I8SC/3RK8WhXYuRNBWxAwGxa5THxX2M28Z+jaF0Jvu/JVUQjxINhncNCvIgpBA9tXN0AGKMgAoxRLLqfTW7sR8caRi0SxCPAgTrUwNHtSMIyR0aK8m0kGauDktJZOsFUZYdhwA+MYh4II8QRrEE/x8AjYshS92AkiLgCD3+MNLvkMji4taHR0cHM6Ly9hbGljZS5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn", "0c541a15923fe0f2418b4ec30eca1164b54e45c7173107b80f421c9113f1ca4a": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIDFQaFZI/4PJBi07DDsoRZLVORccXMQe4D0IckRPxykrwCE11WQ4Rbyz5CPAgyTomD375oWB0dDGFtEuaDn/WE4cdYkYzEU5M7lTfVMgI8SCHAVbwRrn0EzseOAb/7sK8zDP9doaxFF3SbL5pi82PrwjwEGXzIZH43lE3Z7dFAHAKTdAI8SC/oiYepJAEmque8+teJ17WpzEtKrTyDv3Gc8h3Zw1ZbwjxIL8XWooWBF+7i95EOfL32T8Or5DdlIhllecg/7wtIKC4CPAg6xOlUiSSqsmOF89OjTmhQ63F3RLTbZ7SZwGECClImKAI8QRrDvBX8AjV9fiCW3qkQgCD3+MNLvkMji4taHR0cHM6Ly9hbGljZS5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn", "ac4f44baea4987c487e0aaa86c534563b1dda1aa19ce266c8be42c5c158c0604": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIrE9EuupJh8SH4KqobFNFY7HdoaoZziZsi+QsXBWMBgTwCJEYaUANCocACPEgrNiDIpRR4VKF5XCi0lHM1Xmle+UnkGDS6fQDud11jYcI8BBPndZzuqEwc2hxUz0ukOaFCPAgOiMVGXWOp11sANlu2AfMZIM9WmSNOk0jL/EJy2+hF18I8CD8wd6LSVkpoXpUbILqlVkr+RPuWCwjwGoLwLy6TjPVwQjxIADsLGLU7sERT05iab71ggGnr/RAnxWghggUGm2gXn4pCPEEaw2e3vAI/T1HMOamiN4Ag9/jDS75DI4uLWh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZw==", "7135ecd6d0864c4b00df668553b65e84efae14b9546b721431a46678f7c6bf73": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIcTXs1tCGTEsA32aFU7ZehO+uFLlUa3IUMaRmePfGv3PwCLPg1idKDtEDCPAQa3DvK8yD6qVm5zt1AhaZKQjwIMmRUoqCKh06ZsGN1CmU5qaWjuRgOCZWQxUG2Qo2urBsCPAgrcLeQtFp935JIPxgC36cOxWG5x4b4j6yGkngILenYc8I8QRrEuTV8Ah+iFr103bAfgCD3+MNLvkMji4taHR0cHM6Ly9hbGljZS5idGMuY2FsZW5kYXIub3BlbnRpbWVzdGFtcHMub3Jn", "5b474fe199698910ad041dfd3196541686121211185d682f368b336f390c71d8": "AE9wZW5UaW1lc3RhbXBzAABQcm9vZgC/ieLohOiSlAEIW0dP4ZlpiRCtBB39MZZUFoYSEhEYXWgvNoszbzkMcdjwCBYp4m1DcRkQCPEg2Y8mHbteiGI0WKzZKIdrbIFN32TQjOOA6t3kHRmrs0UI8CD3gd8+KIpwljgyk9yTwqEfNYw/j40QSHrJtMayGgnvlQjwECjtasymKr2QYzjSMQGonsQI8CD05iDwmBcrIKU6lUWOBn2deZKrTdwpq5Kl0K43lhdi4AjxIEkZRGz8+j/HNreohXY7llWTbPf1YcYFKf9FD8c2CGcwCPEEaxGhf/AIuDImunCPG9QAg9/jDS75DI4uLWh0dHBzOi8vYWxpY2UuYnRjLmNhbGVuZGFyLm9wZW50aW1lc3RhbXBzLm9yZw=="};
+const TYPE_ZH = {START:"啟動", DAILY_ANCHOR:"每日錨定", BLOCKED:"擋下", SIGNAL:"公證", REVEAL:"揭露"};
+
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const tw = (iso) => new Date(iso).toLocaleString('zh-TW', {timeZone:'Asia/Taipei', hour12:false, month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit'});
+
+function canon(v) {
+  if (Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+  if (v !== null && typeof v === 'object') {
+    return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canon(v[k])).join(',') + '}';
+  }
+  return JSON.stringify(v);
+}
+
+async function sha256Hex(s) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
+  return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+let book = structuredClone(LEDGER);
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function drawChain() {
+  const parts = ['<div class="blk genesis" id="b-g"><div class="k">起點</div><div class="t">凍結規則</div><div class="h">' + FREEZE_HASH.slice(0, 8) + '…</div></div>'];
+  book.forEach((e, i) => {
+    parts.push('<div class="link" id="l-' + i + '"></div>');
+    parts.push('<div class="blk" id="b-' + i + '"><div class="k">第 ' + i + ' 筆・' + esc(tw(e.recorded_at)) + '</div><div class="t">' + esc(TYPE_ZH[e.event.type] || e.event.type) + '</div><div class="h">' + esc(e.hash.slice(0, 8)) + '…</div></div>');
+  });
+  document.getElementById('chain').innerHTML = parts.join('');
+}
+
+function mark(id, ok, text) {
+  const el = document.getElementById(id);
+  el.className = 'chk ' + (ok ? 'ok' : 'bad');
+  el.querySelector('.r').textContent = (ok ? '通過：' : '不通過：') + text;
+}
+
+async function verify() {
+  drawChain();
+  const verdict = document.getElementById('verdict');
+  verdict.className = 'verdict';
+  let brokenAt = -1;
+
+  for (let i = 0; i < book.length; i++) {
+    const e = book[i];
+    const body = Object.fromEntries(Object.entries(e).filter(([k]) => k !== 'hash'));
+    const h = await sha256Hex(canon(body));
+    const expectedPrev = i === 0 ? FREEZE_HASH : book[i - 1].hash;
+    const ok = e.seq === i && e.prev_hash === expectedPrev && h === e.hash;
+    if (!ok && brokenAt < 0) brokenAt = i;
+    const good = brokenAt < 0;
+    document.getElementById('l-' + i).className = 'link ' + (good ? 'ok' : 'bad');
+    document.getElementById('b-' + i).className = 'blk ' + (good ? 'ok' : 'bad');
+    if (i === 0) document.getElementById('b-g').className = 'blk genesis ok';
+    if (!reduced) await wait(120);
+  }
+
+  mark('c1', brokenAt < 0, brokenAt < 0 ? book.length + ' 筆全部相符' : '第 ' + brokenAt + ' 筆的內容和雜湊對不上');
+  mark('c2', book[0].prev_hash === FREEZE_HASH, book[0].prev_hash === FREEZE_HASH ? '第 0 筆接在 ' + FREEZE_HASH.slice(0, 8) + '… 上' : '起點不是凍結規則');
+
+  let anchorsOk = true;
+  let anchors = 0;
+  book.forEach((e, i) => {
+    if (e.event.type !== 'DAILY_ANCHOR') return;
+    anchors++;
+    if (i === 0 || e.event.tip_hash !== book[i - 1].hash) anchorsOk = false;
+  });
+  mark('c3', anchorsOk, anchorsOk ? anchors + ' 次錨定全部對得上' : '有錨定和鏈尾不一致');
+
+  const proofOk = PROOFS.every(([h, seq]) => book[seq] && book[seq].event.tip_hash === h);
+  mark('c4', proofOk, proofOk ? PROOFS.length + ' 個證明檔對應的雜湊都在鏈上' : '有證明檔對不到帳本');
+
+  if (brokenAt < 0) {
+    verdict.className = 'verdict ok';
+    verdict.textContent = '整條帳本完整，沒有被刪除、插入或修改。';
+  } else {
+    verdict.className = 'verdict bad';
+    verdict.textContent = '第 ' + brokenAt + ' 筆被改過：重算出的雜湊和記錄的不一樣，從這裡開始整條鏈斷掉。';
+  }
+}
+
+function tamper() {
+  book = structuredClone(LEDGER);
+  const target = book[4];
+  target.event.reasons = ['價格已經 0.5 小時沒更新，這次先不給建議。'];
+  document.getElementById('reset').hidden = false;
+  verify();
+  document.getElementById('verdict').textContent += '（示範：把第 4 筆的「8.5 小時」偷改成「0.5 小時」，想掩蓋排程延遲。）';
+}
+
+function reset() {
+  book = structuredClone(LEDGER);
+  document.getElementById('reset').hidden = true;
+  verify();
+}
+
+document.getElementById('trades').innerHTML = TRADES.map(t =>
+  '<tr><td class="num">' + esc(t.inT) + '</td><td class="num">' + esc(t.outT) + '</td><td>' + esc(t.side) +
+  '</td><td class="n num">' + esc(t.inP) + '</td><td class="n num">' + esc(t.outP) +
+  '</td><td class="n num neg">' + esc(t.r.toFixed(2)) + 'R（停損）</td><td><span class="tag">' + esc(t.rel) + '</span></td></tr>'
+).join('');
+
+let downloads = null;
+document.getElementById('proofs').innerHTML = PROOFS.map(([h, seq]) =>
+  '<div class="pf"><div class="d">第 ' + seq + ' 筆錨定・' + esc(tw(LEDGER[seq].recorded_at)) + '</div><div class="hash">' + esc(h) +
+  '</div><button type="button" data-h="' + esc(h) + '">下載 ' + esc(h.slice(0, 8)) + '….ots</button></div>'
+).join('');
+
+document.getElementById('proofs').addEventListener('click', async (ev) => {
+  const btn = ev.target.closest('button[data-h]');
+  if (!btn) return;
+  const name = btn.dataset.h + '.ots';
+  try {
+    const raw = atob(OTS[btn.dataset.h]);
+    const bytes = Uint8Array.from(raw, ch => ch.charCodeAt(0));
+    const blob = new Blob([bytes], {type: 'application/octet-stream'});
+    if (downloads) {
+      await downloads.save({filename: name, data: blob});
+    } else {
+      // 沒登入 Claude 或獨立網頁：用一般瀏覽器下載
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = name;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+    btn.textContent = '已下載 ' + name.slice(0, 8) + '….ots';
+  } catch (err) {
+    btn.textContent = '下載沒有完成，請再試一次';
+  }
+});
+
+document.getElementById('run').addEventListener('click', () => { book = structuredClone(LEDGER); document.getElementById('reset').hidden = true; verify(); });
+document.getElementById('tamper').addEventListener('click', tamper);
+document.getElementById('reset').addEventListener('click', reset);
+drawChain();
+
+if (window.claude && claude.use) {
+  claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
+}
+}
+</script>
+</body>
+</html>
